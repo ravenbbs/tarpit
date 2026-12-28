@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tarpit</title>
+<meta name="description" content="Un compilador a WebAssembly escrito desde cero, con todas sus fases a la vista.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23e5a823' d='M0 0h16v5H0z'/%3E%3Cpath fill='%23b34a2a' d='M0 5h16v3H0z'/%3E%3Cpath fill='%232b5a60' d='M0 8h16v4H0z'/%3E%3Cpath fill='%231c171e' d='M0 12h16v4H0z'/%3E%3C/svg%3E">
+</head>
+<body>
+<nav id="core" aria-label="Capas / Layers">
+  <a href="#codigo" data-layer="codigo"><b></b><span lang="es">Código</span><span lang="en">Source</span></a>
+  <a href="#arbol" data-layer="arbol"><b></b><span lang="es">Árbol</span><span lang="en">Tree</span></a>
+  <a href="#grafo" data-layer="grafo"><b></b><span lang="es">Grafo</span><span lang="en">Graph</span></a>
+  <a href="#wasm" data-layer="wasm"><b></b><span>Wasm</span></a>
+  <a href="#bytes" data-layer="bytes"><b></b><span>Bytes</span></a>
+</nav>
+
+<main>
+<section id="codigo">
+  <header>
+    <h1>Tarpit</h1>
+    <p lang="es">Un compilador a WebAssembly hecho desde cero. Cambia el programa y baja: cada capa muestra en qué se convierte.</p>
+    <p lang="en">A WebAssembly compiler built from scratch. Change the program and dig down: each layer shows what it becomes.</p>
+    <div class="links">
+      <button id="lang" type="button"><span lang="es">English</span><span lang="en">Español</span></button>
+      <a href="https://github.com/ravenbbs/tarpit"><span lang="es">Código en GitHub</span><span lang="en">Code on GitHub</span></a>
+    </div>
+  </header>
+  <div class="desk">
+    <div class="left">
+      <div class="bar">
+        <label for="example"><span lang="es">Programa</span><span lang="en">Program</span></label>
+        <select id="example"></select>
+        <button id="reset" type="button"><span lang="es">Restaurar</span><span lang="en">Restore</span></button>
+      </div>
+      <div id="editor"></div>
+      <ol id="problems" aria-live="polite"></ol>
+    </div>
+    <div class="right">
+      <div class="screen">
+        <canvas id="screen" width="320" height="200" role="img" aria-label="Salida del programa / Program output"></canvas>
+        <pre id="console" tabindex="0"></pre>
+      </div>
+      <div class="bar">
+        <button id="play" type="button"></button>
+        <label class="check"><input type="checkbox" id="opt" checked> <span lang="es">Optimizar</span><span lang="en">Optimize</span></label>
+        <output id="fps"></output>
+      </div>
+      <div class="race">
+        <button id="measure" type="button"><span lang="es">Comparar velocidad</span><span lang="en">Compare speed</span></button>
+        <div id="results"><p lang="es">Mide un fotograma en tu equipo: interpretado, compilado y optimizado.</p><p lang="en">Times one frame on your machine: interpreted, compiled and optimized.</p></div>
+      </div>
+      <details id="guide">
+        <summary><span lang="es">Guía rápida del lenguaje</span><span lang="en">Language quick guide</span></summary>
+        <table>
+          <tbody>
+            <tr><td><code>let n = 3; var x = 0.5;</code></td><td><span lang="es">fija y modificable</span><span lang="en">fixed and mutable</span></td></tr>
+            <tr><td><code>int float bool [int] [float]</code></td><td><span lang="es">todos los tipos</span><span lang="en">every type</span></td></tr>
+            <tr><td><code>new float[64] · a[i] · len(a)</code></td><td><span lang="es">arreglos con límites comprobados</span><span lang="en">bounds-checked arrays</span></td></tr>
+            <tr><td><code>for i in 0..10 { }</code></td><td><span lang="es">también while, if, break, continue</span><span lang="en">also while, if, break, continue</span></td></tr>
+            <tr><td><code>int(x) · float(n)</code></td><td><span lang="es">conversiones explícitas</span><span lang="en">explicit conversions</span></td></tr>
+            <tr><td><code>fn main() · fn frame(t: float)</code></td><td><span lang="es">una vez, y en cada fotograma</span><span lang="en">once, and every frame</span></td></tr>
+            <tr><td><code>plot(x, y, rgb(r, g, b))</code></td><td><span lang="es">pinta en 320 × 200, colores de 0 a 1</span><span lang="en">draws on 320 × 200, colours 0 to 1</span></td></tr>
+            <tr><td><code>sin cos sqrt pow floor min max abs random print</code></td><td><span lang="es">y más matemáticas</span><span lang="en">and more maths</span></td></tr>
+          </tbody>
+        </table>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="arbol">
+  <h2><span lang="es">El texto se vuelve un árbol</span><span lang="en">Text becomes a tree</span></h2>
+  <p lang="es">Cada bloque contiene a los que tiene debajo. Pulsa uno para acercarte; el ancho indica cuánto código abarca.</p>
+  <p lang="en">Each block contains the ones below it. Press one to zoom in; width shows how much code it covers.</p>
+  <div class="tabs" id="tree-fns"></div>
+  <div id="tree"></div>
+</section>
+
+<section id="grafo">
+  <h2><span lang="es">El árbol se aplana y se pule</span><span lang="en">The tree is flattened and polished</span></h2>
+  <p lang="es">Cada barra es un pase del optimizador y su altura, las instrucciones que quedan. Elige una para ver el grafo en ese momento; lo que cambió aparece marcado.</p>
+  <p lang="en">Each bar is an optimizer pass, and its height is how many instructions remain. Pick one to see the graph at that point; what changed is marked.</p>
+  <div id="passes" role="group"></div>
+  <p id="pass-note" aria-live="polite"></p>
+  <div class="tabs" id="graph-fns"></div>
+  <div id="graph" tabindex="0"></div>
+</section>
+
+<section id="wasm">
+  <h2><span lang="es">El grafo se traduce a WebAssembly</span><span lang="en">The graph turns into WebAssembly</span></h2>
+  <p lang="es">Wasm no tiene saltos libres, solo bloques anidados. Las líneas marcadas salen de la línea donde está tu cursor.</p>
+  <p lang="en">Wasm has no free jumps, only nested blocks. Marked lines come from the line your cursor is on.</p>
+  <div class="tabs" id="wat-fns"></div>
+  <ol id="wat" tabindex="0"></ol>
+</section>
+
+<section id="bytes">
+  <h2><span lang="es">El fondo: <output class="size"></output> bytes</span><span lang="en">Bedrock: <output class="size"></output> bytes</span></h2>
+  <p lang="es">Esto es lo que ejecuta el navegador. Los ensambla el propio compilador, sin bibliotecas.</p>
+  <p lang="en">This is what the browser runs. The compiler assembles it itself, with no libraries.</p>
+  <div id="sections"></div>
+  <div id="hex"></div>
+  <footer>
+    <p lang="es">Lexer, parser, tipos, SSA, optimizador y ensamblador en TypeScript. Las pruebas comparan miles de programas aleatorios entre un intérprete y el Wasm generado.</p>
+    <p lang="en">Lexer, parser, types, SSA, optimizer and assembler in TypeScript. Tests compare thousands of random programs between an interpreter and the generated Wasm.</p>
+  </footer>
+</section>
+</main>
+<script type="module" src="/src/ui/main.ts"></script>
+</body>
+</html>

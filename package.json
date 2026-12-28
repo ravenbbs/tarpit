@@ -1,0 +1,34 @@
+{
+  "name": "tarpit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
+    "@fontsource-variable/archivo": "^6.0.0",
+    "@fontsource/jetbrains-mono": "^6.0.0",
+    "@lezer/highlight": "^1.2.5",
+    "codemirror": "^6.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "tsc && vitest run"
+  },
+  "description": "Compilador de un lenguaje pequeño a WebAssembly, escrito desde cero, con todas sus fases a la vista",
+  "engines": {
+    "node": ">=22.13"
+  }
+}
